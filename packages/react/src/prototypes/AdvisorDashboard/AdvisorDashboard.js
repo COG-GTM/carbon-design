@@ -76,7 +76,11 @@ function ClientCard({ client, onOpen }) {
         }
       }}
       role="button"
-      aria-label={`Open ${client.name}`}>
+      aria-label={`${client.name}, ${brl.format(client.balance)}, ${
+        client.risk
+      } risk, contacted ${client.daysSinceContact} days ago${
+        overdue ? ', needs contact' : ''
+      }`}>
       <div className="decade-client-card__top">
         <span className="decade-avatar">{initials(client.name)}</span>
         {overdue && (
