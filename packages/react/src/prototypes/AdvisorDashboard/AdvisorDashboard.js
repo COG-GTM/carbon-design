@@ -75,6 +75,7 @@ function ClientCard({ client, onOpen }) {
           onOpen(client, event.currentTarget);
         }
       }}
+      role="button"
       aria-label={`Open ${client.name}`}>
       <div className="decade-client-card__top">
         <span className="decade-avatar">{initials(client.name)}</span>
