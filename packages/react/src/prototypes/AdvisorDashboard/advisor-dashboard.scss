@@ -264,31 +264,6 @@ $mono: 'IBM Plex Mono', monospace;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
 }
 
-@media screen and (prefers-reduced-motion: reduce) {
-  .cds--tile.decade-client-card {
-    display: flex;
-    flex-direction: column;
-    padding: 1.5rem;
-    border: 1px solid $line;
-    border-radius: 12px;
-    background: #ffffff;
-    color: $ink;
-    transition: none;
-
-    &:hover {
-      border-color: $grey-2;
-      background: #ffffff;
-      box-shadow: 0 8px 24px rgba(13, 11, 9, 0.06);
-      transform: translateY(-2px);
-    }
-
-    &:focus {
-      outline: 2px solid $ink;
-      outline-offset: 2px;
-    }
-  }
-}
-
 .cds--tile.decade-client-card {
   display: flex;
   flex-direction: column;
@@ -312,6 +287,46 @@ $mono: 'IBM Plex Mono', monospace;
   &:focus {
     outline: 2px solid $ink;
     outline-offset: 2px;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .cds--tile.decade-client-card {
+    transition: none;
+  }
+
+  .cds--tile.decade-client-card:hover {
+    transform: none;
+  }
+}
+
+@media screen and (width <= 42rem) {
+  .decade-header {
+    padding: 0 1rem;
+  }
+
+  .decade-header__nav {
+    display: none;
+  }
+
+  .decade-main {
+    padding: 2rem 1rem 3rem;
+  }
+
+  .decade-title {
+    font-size: 2.25rem;
+  }
+
+  .decade-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .decade-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .decade-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
