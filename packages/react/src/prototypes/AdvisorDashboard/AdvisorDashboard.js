@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Calendar, Location, Time } from '@carbon/icons-react';
 import { ClickableTile } from '../../components/Tile';
@@ -68,7 +68,13 @@ function ClientCard({ client, onOpen }) {
   return (
     <ClickableTile
       className="decade-client-card"
-      onClick={() => onOpen(client)}
+      onClick={(event) => onOpen(client, event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(client, event.currentTarget);
+        }
+      }}
       aria-label={`Open ${client.name}`}>
       <div className="decade-client-card__top">
         <span className="decade-avatar">{initials(client.name)}</span>
@@ -124,90 +130,88 @@ ClientCard.propTypes = {
   onOpen: PropTypes.func.isRequired,
 };
 
-function ClientDetail({ client, onClose }) {
-  const open = Boolean(client);
-  const meeting = client?.nextMeeting;
+function ClientDetail({ client, open, onClose, launcherButtonRef }) {
+  const meeting = client.nextMeeting;
   return (
     <ComposedModal
       open={open}
       onClose={onClose}
       size="md"
+      aria-label={client.name}
+      launcherButtonRef={launcherButtonRef}
       className="decade-modal">
-      {client && (
-        <>
-          <ModalHeader
-            label={`${client.risk} risk · ${brl.format(client.balance)}`}
-            title={client.name}
-          />
-          <ModalBody>
-            {needsContact(client) && (
-              <div className="decade-alert">
-                <span className="decade-dot" aria-hidden="true" />
-                Not contacted in {client.daysSinceContact} days
-              </div>
-            )}
-            <p className="decade-label">Goals</p>
-            <ul className="decade-goals">
-              {client.goals.map((goal) => {
-                const pct = Math.round((goal.current / goal.target) * 100);
-                return (
-                  <li key={goal.name} className="decade-goal">
-                    <div className="decade-goal__head">
-                      <span className="decade-goal__name">{goal.name}</span>
-                      <span className="decade-goal__pct">{pct}%</span>
-                    </div>
-                    <ProgressBar
-                      label={`${goal.name} progress`}
-                      hideLabel
-                      value={Math.min(pct, 100)}
-                      size="small"
-                      status={pct >= 100 ? 'finished' : 'active'}
-                    />
-                    <p className="decade-goal__amounts">
-                      {brl.format(goal.current)} of {brl.format(goal.target)}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="decade-label">Next meeting</p>
-            {meeting ? (
-              <div className="decade-meeting">
-                <p className="decade-meeting__topic">{meeting.topic}</p>
-                <p>
-                  <Calendar size={16} />{' '}
-                  {formatMeetingDate(meeting.daysFromNow)}
+      <ModalHeader
+        label={`${client.risk} risk · ${brl.format(client.balance)}`}
+        title={client.name}
+      />
+      <ModalBody>
+        {needsContact(client) && (
+          <div className="decade-alert">
+            <span className="decade-dot" aria-hidden="true" />
+            Not contacted in {client.daysSinceContact} days
+          </div>
+        )}
+        <p className="decade-label">Goals</p>
+        <ul className="decade-goals">
+          {client.goals.map((goal) => {
+            const pct = Math.round((goal.current / goal.target) * 100);
+            return (
+              <li key={goal.name} className="decade-goal">
+                <div className="decade-goal__head">
+                  <span className="decade-goal__name">{goal.name}</span>
+                  <span className="decade-goal__pct">{pct}%</span>
+                </div>
+                <ProgressBar
+                  label={`${goal.name} progress`}
+                  hideLabel
+                  value={Math.min(pct, 100)}
+                  size="small"
+                  status={pct >= 100 ? 'finished' : 'active'}
+                />
+                <p className="decade-goal__amounts">
+                  {brl.format(goal.current)} of {brl.format(goal.target)}
                 </p>
-                <p>
-                  <Time size={16} /> {meeting.time}
-                </p>
-                <p>
-                  <Location size={16} /> {meeting.place}
-                </p>
-              </div>
-            ) : (
-              <div className="decade-meeting decade-meeting--empty">
-                No meeting scheduled.
-              </div>
-            )}
-          </ModalBody>
-          <ModalFooter>
-            <Button kind="secondary" onClick={onClose}>
-              Close
-            </Button>
-            <Button kind="primary" onClick={onClose}>
-              {meeting ? 'Message client' : 'Schedule meeting'}
-            </Button>
-          </ModalFooter>
-        </>
-      )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="decade-label">Next meeting</p>
+        {meeting ? (
+          <div className="decade-meeting">
+            <p className="decade-meeting__topic">{meeting.topic}</p>
+            <p>
+              <Calendar size={16} /> {formatMeetingDate(meeting.daysFromNow)}
+            </p>
+            <p>
+              <Time size={16} /> {meeting.time}
+            </p>
+            <p>
+              <Location size={16} /> {meeting.place}
+            </p>
+          </div>
+        ) : (
+          <div className="decade-meeting decade-meeting--empty">
+            No meeting scheduled.
+          </div>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <Button kind="secondary" onClick={onClose}>
+          Close
+        </Button>
+        <Button kind="primary" onClick={onClose}>
+          {meeting ? 'Message client' : 'Schedule meeting'}
+        </Button>
+      </ModalFooter>
     </ComposedModal>
   );
 }
 
 ClientDetail.propTypes = {
-  client: clientShape,
+  client: clientShape.isRequired,
+  open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
+  launcherButtonRef: PropTypes.shape({ current: PropTypes.any }),
 };
 
 export default function AdvisorDashboard() {
@@ -215,6 +219,14 @@ export default function AdvisorDashboard() {
   const [view, setView] = useState('all');
   const [sort, setSort] = useState(sortOptions[0]);
   const [selected, setSelected] = useState(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const launcherRef = useRef(null);
+
+  const openClient = (client, launcher) => {
+    launcherRef.current = launcher;
+    setSelected(client);
+    setDetailOpen(true);
+  };
 
   const visible = useMemo(
     () =>
@@ -268,7 +280,7 @@ export default function AdvisorDashboard() {
             <p className="decade-stat__value">{overdueCount}</p>
           </div>
           <div className="decade-stat">
-            <p className="decade-label">Meetings this week</p>
+            <p className="decade-label">Meetings next 7 days</p>
             <p className="decade-stat__value">{upcoming}</p>
           </div>
         </section>
@@ -312,11 +324,7 @@ export default function AdvisorDashboard() {
         {visible.length > 0 ? (
           <section className="decade-grid" aria-label="Clients">
             {visible.map((client) => (
-              <ClientCard
-                key={client.id}
-                client={client}
-                onOpen={setSelected}
-              />
+              <ClientCard key={client.id} client={client} onOpen={openClient} />
             ))}
           </section>
         ) : (
@@ -324,7 +332,14 @@ export default function AdvisorDashboard() {
         )}
       </main>
 
-      <ClientDetail client={selected} onClose={() => setSelected(null)} />
+      {selected && (
+        <ClientDetail
+          client={selected}
+          open={detailOpen}
+          onClose={() => setDetailOpen(false)}
+          launcherButtonRef={launcherRef}
+        />
+      )}
     </div>
   );
 }
